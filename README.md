@@ -78,3 +78,5 @@ Calendar view integration
 Password reset functionality
 
 Deployment ✅
+
+Migrate backend from Node.js and express to Java and SpringBoot ⏳
