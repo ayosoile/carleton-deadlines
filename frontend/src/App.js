@@ -2,6 +2,7 @@ import { useEffect, useState, useRef  } from "react";
 import "./App.css";
 import { jwtDecode } from "jwt-decode"; //for decoding JWT tokens
 
+const apiUrl = process.env.REACT_APP_API_URL || "https://deadline-tracker-m34t.onrender.com";
 
 // Helper function to include auth token in fetch requests
 const authFetch = (url, options = {}) => {
@@ -86,7 +87,7 @@ function App() {
    }
 
     const fetchDeadlines = async () => {
-      const res = await authFetch("https://deadline-tracker-m34t.onrender.com");
+      const res = await authFetch(apiUrl);
       const data = await res.json();
       setDeadlines(data);
     };
@@ -96,7 +97,7 @@ function App() {
 
   // -------------------- DELETE --------------------
   const deleteDeadline = async (id) => {
-    await authFetch(`https://deadline-tracker-m34t.onrender.com/${id}`, { method: "DELETE" });
+    await authFetch(`${apiUrl}/${id}`, { method: "DELETE" });
 
     setDeadlines(prev =>
       prev.filter(deadline => deadline._id !== id)
@@ -113,7 +114,7 @@ function App() {
       return;
     }
 
-    const res = await authFetch("https://deadline-tracker-m34t.onrender.com", {
+    const res = await authFetch(apiUrl, {
       method: "POST",
       body: JSON.stringify({
         ...newDeadline,
@@ -144,7 +145,7 @@ function App() {
     }
 
     const res = await authFetch(
-      `https://deadline-tracker-m34t.onrender.com/${editForm._id}`,
+      `${apiUrl}/${editForm._id}`,
       {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -172,7 +173,7 @@ function App() {
     setAuthError("");
 
     try {
-      const res = await fetch("https://deadline-tracker-m34t.onrender.com/login", {
+      const res = await fetch(`${apiUrl}/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(loginForm)
@@ -206,7 +207,7 @@ function App() {
     }
 
     try {
-      const res = await fetch("https://deadline-tracker-m34t.onrender.com/register", {
+      const res = await fetch(`${apiUrl}/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
