@@ -12,6 +12,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.config.Customizer;
@@ -38,12 +39,18 @@ public class JwtConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        var paths = PathPatternRequestMatcher.withDefaults();
         http.cors(Customizer.withDefaults())
-            .csrf(csrf -> csrf.ignoringRequestMatchers("/login"))
+            .csrf(csrf -> csrf.ignoringRequestMatchers(
+                    paths.matcher(HttpMethod.DELETE, "/{id}"),
+                    paths.matcher(HttpMethod.POST, "/login"),
+                    paths.matcher(HttpMethod.POST, "/")))
             .authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers(HttpMethod.POST, "/login").permitAll()
                 .requestMatchers(HttpMethod.GET, "/").authenticated()
+                .requestMatchers(HttpMethod.POST, "/").authenticated()
+                .requestMatchers(HttpMethod.DELETE, "/{id}").authenticated()
                 .anyRequest().denyAll())
             .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()));
 
@@ -54,7 +61,7 @@ public class JwtConfig {
     CorsConfigurationSource corsConfigurationSource() {
         var config = new CorsConfiguration();
         config.setAllowedOrigins(List.of("http://localhost:3000"));
-        config.setAllowedMethods(List.of("GET", "POST"));
+        config.setAllowedMethods(List.of("GET", "POST", "DELETE"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
 
         var source = new UrlBasedCorsConfigurationSource();

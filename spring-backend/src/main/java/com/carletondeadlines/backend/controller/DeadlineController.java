@@ -1,20 +1,29 @@
 package com.carletondeadlines.backend.controller;
 
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.RestController;
-
 import com.carletondeadlines.backend.dto.DeadlineResponse;
 import com.carletondeadlines.backend.model.Deadline;
 import com.carletondeadlines.backend.repository.DeadlineRepository;
+
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-
+import java.util.Map;
 import org.bson.types.ObjectId;
+import java.time.ZoneOffset;
+import com.carletondeadlines.backend.dto.CreateDeadlineRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
 
 @RestController
 public class DeadlineController {
@@ -33,6 +42,37 @@ public class DeadlineController {
         return deadlines.stream()
                 .map(this::toResponse)
                 .toList();
+    }
+    @PostMapping("/")
+    @ResponseStatus(HttpStatus.CREATED)
+    public DeadlineResponse createDeadline(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody CreateDeadlineRequest request) {
+        var ownerId = new ObjectId(jwt.getClaimAsString("userId"));
+        var dueDate = LocalDate.parse(request.due_date())
+                .atStartOfDay(ZoneOffset.UTC)
+                .toInstant();
+
+        var deadline = new Deadline(
+                null, request.course(), request.title(), request.type(),
+                dueDate, ownerId, 0);
+
+        return toResponse(deadlineRepository.insert(deadline));
+    }
+    
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Map<String, String>> deleteDeadline(
+            @PathVariable("id") String id,
+            @AuthenticationPrincipal Jwt jwt) {
+        var ownerId = new ObjectId(jwt.getClaimAsString("userId"));
+        long deleted = deadlineRepository.deleteByIdAndUserId(new ObjectId(id), ownerId);
+
+        if (deleted == 0) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "Deadline not found"));
+        }
+
+        return ResponseEntity.ok(Map.of("message", "Successfully deleted"));
     }
 
     private DeadlineResponse toResponse(Deadline deadline) {

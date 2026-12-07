@@ -9,4 +9,5 @@ import org.springframework.data.mongodb.repository.MongoRepository;
 
 public interface DeadlineRepository extends MongoRepository<Deadline, ObjectId> {
     List<Deadline> findByUserId(ObjectId userId);
+    long deleteByIdAndUserId(ObjectId id, ObjectId userId);
 }
