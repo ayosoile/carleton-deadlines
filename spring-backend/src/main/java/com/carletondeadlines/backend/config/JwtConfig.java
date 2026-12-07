@@ -42,6 +42,7 @@ public class JwtConfig {
         var paths = PathPatternRequestMatcher.withDefaults();
         http.cors(Customizer.withDefaults())
             .csrf(csrf -> csrf.ignoringRequestMatchers(
+                    paths.matcher(HttpMethod.PUT, "/{id}"),
                     paths.matcher(HttpMethod.DELETE, "/{id}"),
                     paths.matcher(HttpMethod.POST, "/login"),
                     paths.matcher(HttpMethod.POST, "/")))
@@ -50,6 +51,7 @@ public class JwtConfig {
                 .requestMatchers(HttpMethod.POST, "/login").permitAll()
                 .requestMatchers(HttpMethod.GET, "/").authenticated()
                 .requestMatchers(HttpMethod.POST, "/").authenticated()
+                .requestMatchers(HttpMethod.PUT, "/{id}").authenticated()
                 .requestMatchers(HttpMethod.DELETE, "/{id}").authenticated()
                 .anyRequest().denyAll())
             .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()));
@@ -61,7 +63,7 @@ public class JwtConfig {
     CorsConfigurationSource corsConfigurationSource() {
         var config = new CorsConfiguration();
         config.setAllowedOrigins(List.of("http://localhost:3000"));
-        config.setAllowedMethods(List.of("GET", "POST", "DELETE"));
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
 
         var source = new UrlBasedCorsConfigurationSource();
