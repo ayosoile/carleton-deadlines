@@ -45,10 +45,12 @@ public class JwtConfig {
                     paths.matcher(HttpMethod.PUT, "/{id}"),
                     paths.matcher(HttpMethod.DELETE, "/{id}"),
                     paths.matcher(HttpMethod.POST, "/login"),
+                    paths.matcher(HttpMethod.POST, "/register"),
                     paths.matcher(HttpMethod.POST, "/")))
             .authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers(HttpMethod.POST, "/login").permitAll()
+                .requestMatchers(HttpMethod.POST, "/register").permitAll()
                 .requestMatchers(HttpMethod.GET, "/").authenticated()
                 .requestMatchers(HttpMethod.POST, "/").authenticated()
                 .requestMatchers(HttpMethod.PUT, "/{id}").authenticated()

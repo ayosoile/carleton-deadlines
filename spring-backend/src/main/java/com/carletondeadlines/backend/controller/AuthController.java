@@ -5,7 +5,11 @@ import java.time.Instant;
 import java.util.Map;
 
 import com.carletondeadlines.backend.dto.LoginRequest;
+import com.carletondeadlines.backend.dto.RegisterRequest;
+import com.carletondeadlines.backend.model.User;
 import com.carletondeadlines.backend.repository.UserRepository;
+
+import jakarta.validation.Valid;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -17,6 +21,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.dao.DuplicateKeyException;
 
 @RestController
 public class AuthController {
@@ -40,6 +45,30 @@ public class AuthController {
         }
 
         var account = user.get();
+        return ResponseEntity.ok(Map.of("token", issueToken(account)));
+    }
+
+    @PostMapping("/register")
+    public ResponseEntity<Map<String, String>> register(
+            @Valid @RequestBody RegisterRequest request) {
+        if (userRepository.findByUsername(request.username()).isPresent()) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "User already exists"));
+        }
+
+        var passwordHash = passwordEncoder.encode(request.password());
+        var account = new User(null, request.username(), passwordHash);
+
+        try {
+            var saved = userRepository.insert(account);
+            return ResponseEntity.ok(Map.of("token", issueToken(saved)));
+        } catch (DuplicateKeyException exception) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "User already exists"));
+        }
+    }
+
+    private String issueToken(User account) {
         Instant now = Instant.now();
         var claims = JwtClaimsSet.builder()
                 .issuedAt(now)
@@ -49,9 +78,7 @@ public class AuthController {
                 .build();
 
         var header = JwsHeader.with(MacAlgorithm.HS256).build();
-        String token = jwtEncoder.encode(JwtEncoderParameters.from(header, claims))
+        return jwtEncoder.encode(JwtEncoderParameters.from(header, claims))
                 .getTokenValue();
-
-        return ResponseEntity.ok(Map.of("token", token));
     }
 }
